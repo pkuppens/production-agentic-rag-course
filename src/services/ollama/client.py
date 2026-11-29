@@ -34,7 +34,7 @@ class OllamaClient:
             temperature: Sampling temperature
 
         Returns:
-            A ChatOllama instance pointed at this client's base_url, using the configured
+            A ChatOllama instance pointing at this client's base_url, using the configured
             OLLAMA_TIMEOUT for its HTTP calls
         """
         return ChatOllama(
