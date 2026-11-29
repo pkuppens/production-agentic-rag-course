@@ -29,11 +29,13 @@ class TestRunEvalPass:
                 "question": "What is RAG?",
                 "expected": "Retrieval-augmented generation.",
                 "actual": "RAG is retrieval-augmented generation.",
+                "contexts": [],
             },
             {
                 "question": "What is a transformer?",
                 "expected": "An attention-based architecture.",
                 "actual": "A transformer is a neural network architecture.",
+                "contexts": [],
             },
         ]
         assert agentic_rag.ask.call_args_list[0].kwargs == {"query": "What is RAG?"}
