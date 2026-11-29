@@ -3,12 +3,16 @@
 Run via `uv run python -m src.evaluation.runner` (requires the local stack to be
 up: OpenSearch, Ollama, ...); `make eval` is a shorthand for the same command on
 platforms with `make` available. This is pure plumbing: it prints
-question/expected/actual for each item without scoring the answers.
+question/expected/actual for each item, scores them with an LLM judge, prints an aggregate table
+with informational pass/fail thresholds and logs the run to Langfuse as a dataset run.
 """
 
 import asyncio
+from datetime import datetime, timezone
 
 from src.evaluation.dataset import GoldenQAItem, load_golden_set
+from src.evaluation.langfuse_logging import log_dataset_run
+from src.evaluation.scoring import DEFAULT_THRESHOLDS, METRICS, aggregate, make_ollama_judge, score_results
 from src.services.agents.agentic_rag import AgenticRAGService
 from src.services.agents.factory import make_agentic_rag_service
 from src.services.embeddings.factory import make_embeddings_service
@@ -44,6 +48,7 @@ async def run_eval_pass(items: list[GoldenQAItem], agentic_rag: AgenticRAGServic
                 "question": item.question,
                 "expected": item.expected_answer,
                 "actual": result["answer"],
+                "contexts": result.get("contexts", []),
             }
         )
     return results
@@ -60,11 +65,31 @@ def print_results(results: list[dict]) -> None:
         print(f"Actual:   {r['actual']}")
 
 
+def print_score_table(scores: list[dict[str, float]], thresholds: dict[str, float] = DEFAULT_THRESHOLDS) -> None:
+    """Print the mean score per metric with an informational PASS/FAIL against its threshold."""
+    means = aggregate(scores)
+    print(f"\n{'Metric':<20}{'Mean':>8}{'Threshold':>11}  Status")
+    for m in METRICS:
+        status = "PASS" if means[m] >= thresholds[m] else "FAIL"
+        print(f"{m:<20}{means[m]:>8.2f}{thresholds[m]:>11.2f}  {status}")
+
+
 async def main() -> None:
     items = load_golden_set()
     print(f"Running {len(items)} golden QA items through the agentic RAG pipeline...")
     results = await run_eval_pass(items)
     print_results(results)
+
+    scores = await score_results(results, make_ollama_judge())
+    print_score_table(scores)
+
+    client = make_langfuse_tracer().client
+    if client:
+        run_name = f"golden-qa-eval-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}"
+        log_dataset_run(client, run_name, results, scores)
+        print(f"\nLogged to Langfuse as dataset run: {run_name}")
+    else:
+        print("\nLangfuse disabled or not configured; run not logged.")
 
 
 if __name__ == "__main__":

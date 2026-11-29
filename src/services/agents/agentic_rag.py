@@ -319,6 +319,7 @@ class AgenticRAGService:
                 "query": query,
                 "answer": answer,
                 "sources": sources,
+                "contexts": [str(a.content) for a in (result.get("relevant_tool_artefacts") or [])],
                 "reasoning_steps": reasoning_steps,
                 "retrieval_attempts": retrieval_attempts,
                 "rewritten_query": result.get("rewritten_query"),
