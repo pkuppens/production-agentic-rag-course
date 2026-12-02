@@ -22,6 +22,7 @@ from .nodes import (
     ainvoke_rewrite_query_step,
     continue_after_guardrail,
 )
+from .nodes.utils import get_latest_context
 from .state import AgentState
 from .tools import create_retriever_tool
 
@@ -319,7 +320,7 @@ class AgenticRAGService:
                 "query": query,
                 "answer": answer,
                 "sources": sources,
-                "contexts": [str(a.content) for a in (result.get("relevant_tool_artefacts") or [])],
+                "contexts": self._extract_contexts(result),
                 "reasoning_steps": reasoning_steps,
                 "retrieval_attempts": retrieval_attempts,
                 "rewritten_query": result.get("rewritten_query"),
@@ -338,6 +339,11 @@ class AgenticRAGService:
                 self.langfuse_tracer.flush()
 
             raise
+
+    def _extract_contexts(self, result: dict) -> List[str]:
+        """Extract the retrieved context the answer was generated from."""
+        context = get_latest_context(result.get("messages", []))
+        return [str(context)] if context else []
 
     def _extract_answer(self, result: dict) -> str:
         """Extract final answer from graph result."""

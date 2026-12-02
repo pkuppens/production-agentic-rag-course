@@ -113,3 +113,25 @@ class TestAgenticRAGErrorHandling:
 
         with pytest.raises(Exception, match="Graph execution failed"):
             await test_service.ask(query="Test query")
+
+
+class TestAgenticRAGContexts:
+    """Tests for the retrieved context returned by ask()."""
+
+    @pytest.mark.asyncio
+    async def test_ask_returns_latest_retrieved_context(self, test_service):
+        """The eval judge needs the context the answer was generated from."""
+        test_service.graph.ainvoke = AsyncMock(
+            return_value={
+                "messages": [
+                    HumanMessage(content="Test query"),
+                    ToolMessage(content="stale chunk", tool_call_id="retrieve_1"),
+                    ToolMessage(content="fresh chunk", tool_call_id="retrieve_2"),
+                    AIMessage(content="Test answer"),
+                ],
+            }
+        )
+
+        result = await test_service.ask(query="Test query")
+
+        assert result["contexts"] == ["fresh chunk"]
