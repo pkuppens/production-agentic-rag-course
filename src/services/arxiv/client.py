@@ -1,13 +1,14 @@
 import asyncio
 import logging
 import time
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # types and ParseError only; parse with defusedxml
 from functools import cached_property
 from pathlib import Path
 from typing import Dict, List, Optional
 from urllib.parse import quote, urlencode
 
 import httpx
+from defusedxml.ElementTree import fromstring as safe_fromstring
 from src.config import ArxivSettings
 from src.exceptions import (
     ArxivAPIClientError,
@@ -105,7 +106,7 @@ class ArxivClient:
         embedded error message, or None if this isn't that shape.
         """
         try:
-            root = ET.fromstring(xml_data)
+            root = safe_fromstring(xml_data)
         except ET.ParseError:
             return None
 
@@ -428,7 +429,7 @@ class ArxivClient:
             List of parsed ArxivPaper objects
         """
         try:
-            root = ET.fromstring(xml_data)
+            root = safe_fromstring(xml_data)
             entries = root.findall("atom:entry", self.namespaces)
 
             papers = []

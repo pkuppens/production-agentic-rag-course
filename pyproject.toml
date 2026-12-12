@@ -30,6 +30,7 @@ dependencies = [
     "huggingface-hub[hf-xet]>=0.34.4",
     "torch>=2.5.0",
     "pyyaml>=6.0.2",
+    "defusedxml>=0.7.1",
 ]
 readme = "README.md"
 
@@ -37,6 +38,7 @@ readme = "README.md"
 dev = [
     "anyio[trio]>=4.9.0",
     "asgi-lifespan>=2.1.0",
+    "bandit>=1.9.4",
     "jupyter>=1.1.1",
     "mypy>=1.15.0",
     "notebook>=7.4.4",

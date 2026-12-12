@@ -149,4 +149,4 @@ app.include_router(agentic_ask.router)  # Agentic RAG with intelligent retrieval
 
 
 if __name__ == "__main__":
-    uvicorn.run(app, port=8000, host="0.0.0.0")
+    uvicorn.run(app, port=8000, host="0.0.0.0")  # nosec B104 - must be reachable from outside the container
