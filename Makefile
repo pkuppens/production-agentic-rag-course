@@ -41,6 +41,9 @@ lint: ## Lint and type check
 	uv run ruff check --fix
 	uv run mypy src/
 
+security: ## Static security scan (same command as CI)
+	uv run bandit -r src/ -ll
+
 test: ## Run tests
 	uv run pytest
 

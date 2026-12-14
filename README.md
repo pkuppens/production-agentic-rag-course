@@ -8,6 +8,7 @@
 </div>
 
 <p align="center">
+  <a href="https://github.com/pkuppens/production-agentic-rag-course/actions/workflows/ci.yml"><img src="https://github.com/pkuppens/production-agentic-rag-course/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.12+-blue.svg" alt="Python Version">
   <img src="https://img.shields.io/badge/FastAPI-0.115+-green.svg" alt="FastAPI">
   <img src="https://img.shields.io/badge/OpenSearch-2.19-orange.svg" alt="OpenSearch">

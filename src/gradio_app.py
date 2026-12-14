@@ -231,7 +231,7 @@ def main():
 
     # Launch the interface
     interface.launch(
-        server_name="0.0.0.0",
+        server_name="0.0.0.0",  # nosec B104 - must be reachable from outside the container
         server_port=7861,  # Changed to avoid port conflict
         share=False,
         show_error=True,
