@@ -4,4 +4,4 @@
 
 `reference_paper_id` is optional and left unset on every current item: the `arxiv_ingestion` Airflow DAG fetches recent cs.AI papers by recency rather than a fixed list, so the locally ingested paper set (and therefore which arXiv IDs are actually retrievable) varies by when the DAG last ran. Items here are written to be answerable from cs.AI papers generally, not pinned to specific IDs that may not be indexed on a given machine.
 
-This ticket is pure plumbing — dataset format, loader, and a runner that proves the pipeline can be driven from a fixed input set. No scoring is implemented yet; that lands in a follow-up ADR/ticket.
+This ticket is pure plumbing — dataset format, loader, and a runner that proves the pipeline can be driven from a fixed input set. Scoring is covered by ADR-0007.
