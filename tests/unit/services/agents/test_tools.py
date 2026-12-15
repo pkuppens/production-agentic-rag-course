@@ -115,3 +115,16 @@ async def test_retriever_tool_metadata_fields(mock_opensearch_client, mock_embed
     assert "score" in doc.metadata
     assert "source" in doc.metadata
     assert "section" in doc.metadata
+
+
+@pytest.mark.asyncio
+async def test_retriever_tool_message_carries_documents_as_artifact(mock_opensearch_client, mock_embeddings_client):
+    """A tool call yields a ToolMessage whose artifact holds one Document per chunk (plain text for the eval judge)."""
+    tool = create_retriever_tool(opensearch_client=mock_opensearch_client, embeddings_client=mock_embeddings_client)
+
+    message = await tool.ainvoke(
+        {"name": "retrieve_papers", "args": {"query": "test query"}, "id": "call_1", "type": "tool_call"}
+    )
+
+    hits = mock_opensearch_client.search_unified.return_value["hits"]
+    assert [d.page_content for d in message.artifact] == [h["chunk_text"] for h in hits]
