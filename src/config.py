@@ -212,6 +212,7 @@ class Settings(BaseConfigSettings):
 
     ollama_host: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2:1b"
+    eval_judge_model: str = "gpt-oss:20b"  # judge for `make eval`; kept separate from the answer model
     ollama_timeout: int = 300
 
     arxiv: ArxivSettings = Field(default_factory=ArxivSettings)

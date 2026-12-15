@@ -1,9 +1,9 @@
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from src.evaluation.langfuse_logging import DATASET_NAME, log_dataset_run
 from src.evaluation.runner import print_score_table
-from src.evaluation.scoring import METRICS, aggregate, parse_score, score_item, score_results
+from src.evaluation.scoring import METRICS, aggregate, make_ollama_judge, parse_score, score_item, score_results
 
 RESULT = {"question": "What is RAG?", "expected": "Retrieval-augmented generation.", "actual": "RAG.", "contexts": ["c1"]}
 
@@ -70,8 +70,33 @@ def test_log_dataset_run_call_shape():
     client.create_dataset.assert_called_once_with(name=DATASET_NAME)
     assert client.create_dataset_item.call_args.kwargs["dataset_name"] == DATASET_NAME
     assert client.create_dataset_item.call_args.kwargs["expected_output"] == RESULT["expected"]
-    item.run.assert_called_once_with(run_name="run-1")
+    item.run.assert_called_once_with(run_name="run-1", run_metadata=None)
     assert [c.kwargs for c in client.create_score.call_args_list] == [
         {"trace_id": "trace-1", "name": m, "value": 0.5} for m in METRICS
     ]
     client.flush.assert_called_once()
+
+
+def test_log_dataset_run_passes_models_as_run_metadata():
+    client = MagicMock()
+    item = MagicMock()
+    client.get_dataset.side_effect = lambda name: MagicMock(items=[item])
+    client.create_dataset_item.side_effect = lambda **kw: setattr(item, "id", kw["id"])
+    models = {"answer_model": "llama3.2:1b", "judge_model": "gpt-oss:20b"}
+
+    log_dataset_run(client, "run-1", [RESULT], [{m: 0.5 for m in METRICS}], metadata=models)
+
+    item.run.assert_called_once_with(run_name="run-1", run_metadata=models)
+
+
+def test_make_ollama_judge_uses_eval_judge_model_not_answer_model():
+    settings = MagicMock(eval_judge_model="gpt-oss:20b", ollama_model="llama3.2:1b")
+    with (
+        patch("src.config.get_settings", return_value=settings),
+        patch("src.services.ollama.factory.make_ollama_client") as make_client,
+    ):
+        make_ollama_judge()
+        make_client.return_value.get_langchain_chat_model.assert_called_once_with("gpt-oss:20b")
+        make_client.return_value.get_langchain_chat_model.reset_mock()
+        make_ollama_judge("other:7b")
+        make_client.return_value.get_langchain_chat_model.assert_called_once_with("other:7b")
