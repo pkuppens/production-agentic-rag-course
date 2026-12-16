@@ -7,7 +7,8 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from src.services.agents.agentic_rag import AgenticRAGService
 from src.services.agents.config import GraphConfig
-from src.services.agents.models import GuardrailScoring
+from src.services.agents.models import GradeDocuments, GuardrailScoring
+from src.services.agents.nodes.rewrite_query_node import QueryRewriteOutput
 
 
 @pytest.fixture
@@ -157,3 +158,33 @@ class TestAgenticRAGContexts:
         result = await test_service.ask(query="Test query")
 
         assert result["contexts"] == ["chunk one", "chunk two"]
+
+
+def _llm_returning(guardrail_score: int, grade: str) -> Mock:
+    """Fake chat model: fixed guardrail score and document grade, so the real graph picks the route."""
+    replies = {
+        GuardrailScoring: GuardrailScoring(score=guardrail_score, reason="test"),
+        GradeDocuments: GradeDocuments(binary_score=grade, reasoning="test"),
+        QueryRewriteOutput: QueryRewriteOutput(rewritten_query="better query", reasoning="test"),
+    }
+
+    def structured(schema):
+        return Mock(ainvoke=AsyncMock(return_value=replies[schema]))
+
+    return Mock(with_structured_output=structured, ainvoke=AsyncMock(return_value=AIMessage(content="Test answer")))
+
+
+class TestAgenticRAGOutcome:
+    """The outcome tells the eval whether the pipeline answered or refused."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "guardrail_score,grade,outcome",
+        [(90, "yes", "answered"), (10, "yes", "refused_guardrail"), (90, "no", "refused_grading")],
+    )
+    async def test_ask_reports_outcome(self, test_service, guardrail_score, grade, outcome):
+        test_service.ollama.get_langchain_chat_model = Mock(return_value=_llm_returning(guardrail_score, grade))
+
+        result = await test_service.ask(query="Test query")
+
+        assert result["outcome"] == outcome

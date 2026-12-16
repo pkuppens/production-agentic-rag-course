@@ -321,6 +321,7 @@ class AgenticRAGService:
                 "answer": answer,
                 "sources": sources,
                 "contexts": self._extract_contexts(result),
+                "outcome": self._extract_outcome(result),
                 "reasoning_steps": reasoning_steps,
                 "retrieval_attempts": retrieval_attempts,
                 "rewritten_query": result.get("rewritten_query"),
@@ -351,6 +352,16 @@ class AgenticRAGService:
                 break
         context = get_latest_context(messages)
         return [str(context)] if context else []
+
+    def _extract_outcome(self, result: dict) -> str:
+        """Return "answered", "refused_guardrail" or "refused_grading" for a finished graph run."""
+        guardrail = result.get("guardrail_result")
+        if guardrail and guardrail.score < self.graph_config.guardrail_threshold:
+            return "refused_guardrail"
+        # generate_answer only runs after a "generate_answer" grade; a run that ends on "rewrite_query" gave up
+        if result.get("routing_decision") == "rewrite_query":
+            return "refused_grading"
+        return "answered"
 
     def _extract_answer(self, result: dict) -> str:
         """Extract final answer from graph result."""
