@@ -58,11 +58,11 @@ def aggregate(scores: list[dict[str, float]]) -> dict[str, float]:
 
 
 def make_ollama_judge(model: str | None = None) -> Judge:
-    """Build a judge backed by the configured local Ollama model."""
+    """Build a judge backed by a local Ollama model (default: the ``EVAL_JUDGE_MODEL`` setting)."""
     from src.config import get_settings
     from src.services.ollama.factory import make_ollama_client
 
-    chat = make_ollama_client().get_langchain_chat_model(model or get_settings().ollama_model)
+    chat = make_ollama_client().get_langchain_chat_model(model or get_settings().eval_judge_model)
 
     async def judge(prompt: str) -> str:
         reply = await chat.ainvoke(prompt)

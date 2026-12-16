@@ -10,6 +10,7 @@ with informational pass/fail thresholds and logs the run to Langfuse as a datase
 import asyncio
 from datetime import datetime, timezone
 
+from src.config import get_settings
 from src.evaluation.dataset import GoldenQAItem, load_golden_set
 from src.evaluation.langfuse_logging import log_dataset_run
 from src.evaluation.scoring import DEFAULT_THRESHOLDS, METRICS, aggregate, make_ollama_judge, score_results
@@ -75,18 +76,21 @@ def print_score_table(scores: list[dict[str, float]], thresholds: dict[str, floa
 
 
 async def main() -> None:
+    settings = get_settings()
+    models = {"answer_model": settings.ollama_model, "judge_model": settings.eval_judge_model}
+    print(f"Answer model: {models['answer_model']} | Judge model: {models['judge_model']}")
     items = load_golden_set()
     print(f"Running {len(items)} golden QA items through the agentic RAG pipeline...")
     results = await run_eval_pass(items)
     print_results(results)
 
-    scores = await score_results(results, make_ollama_judge())
+    scores = await score_results(results, make_ollama_judge(models["judge_model"]))
     print_score_table(scores)
 
     client = make_langfuse_tracer().client
     if client:
         run_name = f"golden-qa-eval-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}"
-        log_dataset_run(client, run_name, results, scores)
+        log_dataset_run(client, run_name, results, scores, metadata=models)
         print(f"\nLogged to Langfuse as dataset run: {run_name}")
     else:
         print("\nLangfuse disabled or not configured; run not logged.")

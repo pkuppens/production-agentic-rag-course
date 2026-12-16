@@ -10,13 +10,16 @@ logger = logging.getLogger(__name__)
 DATASET_NAME = "golden-qa"
 
 
-def log_dataset_run(client, run_name: str, results: list[dict], scores: list[dict[str, float]]) -> None:
+def log_dataset_run(
+    client, run_name: str, results: list[dict], scores: list[dict[str, float]], metadata: dict | None = None
+) -> None:
     """Upsert the golden items as a Langfuse dataset and attach one run item (with scores) per result.
 
     :param client: Langfuse v3 client (``LangfuseTracer.client``)
     :param run_name: Name of this run, e.g. ``golden-qa-eval-<timestamp>``
     :param results: Runner results (question, expected, actual, contexts)
     :param scores: Per-result metric scores, aligned with ``results``
+    :param metadata: Run metadata, e.g. the answer and judge model names
     """
     client.create_dataset(name=DATASET_NAME)
     ids = []
@@ -29,7 +32,7 @@ def log_dataset_run(client, run_name: str, results: list[dict], scores: list[dic
 
     items = {item.id: item for item in client.get_dataset(DATASET_NAME).items}
     for (item_id, r), s in zip(ids, scores, strict=True):
-        with items[item_id].run(run_name=run_name) as span:
+        with items[item_id].run(run_name=run_name, run_metadata=metadata) as span:
             span.update(input={"question": r["question"]}, output={"answer": r["actual"]})
             for metric in METRICS:
                 client.create_score(trace_id=span.trace_id, name=metric, value=s[metric])
