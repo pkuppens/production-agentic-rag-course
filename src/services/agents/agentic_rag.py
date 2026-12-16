@@ -2,7 +2,7 @@ import logging
 import time
 from typing import Dict, List, Optional
 
-from langchain_core.messages import HumanMessage
+from langchain_core.messages import HumanMessage, ToolMessage
 from langfuse.langchain import CallbackHandler
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -341,8 +341,15 @@ class AgenticRAGService:
             raise
 
     def _extract_contexts(self, result: dict) -> List[str]:
-        """Extract the retrieved context the answer was generated from."""
-        context = get_latest_context(result.get("messages", []))
+        """Extract the retrieved context the answer was generated from, one plain-text entry per chunk."""
+        messages = result.get("messages", [])
+        for msg in reversed(messages):
+            if isinstance(msg, ToolMessage):
+                chunks = [d.page_content for d in msg.artifact or [] if hasattr(d, "page_content")]
+                if chunks:
+                    return chunks
+                break
+        context = get_latest_context(messages)
         return [str(context)] if context else []
 
     def _extract_answer(self, result: dict) -> str:

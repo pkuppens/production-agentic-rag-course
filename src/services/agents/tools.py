@@ -23,8 +23,8 @@ def create_retriever_tool(
     :returns: LangChain tool for retrieving papers
     """
 
-    @tool
-    async def retrieve_papers(query: str) -> list[Document]:
+    @tool(response_format="content_and_artifact")
+    async def retrieve_papers(query: str) -> tuple[list[Document], list[Document]]:
         """Search and return relevant arXiv research papers.
 
         Use this tool when the user asks about:
@@ -79,6 +79,7 @@ def create_retriever_tool(
         logger.debug(f"Converted {len(documents)} hits to LangChain Documents")
         logger.info(f"✓ Retrieved {len(documents)} papers successfully")
 
-        return documents
+        # content stays as before for the graders; the artifact keeps the Documents for plain-text extraction
+        return documents, documents
 
     return retrieve_papers

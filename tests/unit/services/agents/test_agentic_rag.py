@@ -3,6 +3,7 @@
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from langchain_core.documents import Document
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from src.services.agents.agentic_rag import AgenticRAGService
 from src.services.agents.config import GraphConfig
@@ -135,3 +136,24 @@ class TestAgenticRAGContexts:
         result = await test_service.ask(query="Test query")
 
         assert result["contexts"] == ["fresh chunk"]
+
+    @pytest.mark.asyncio
+    async def test_ask_returns_page_content_per_chunk_from_retrieval_artifact(self, test_service):
+        """Judge contexts must be plain chunk text, without Document metadata, scores or URLs."""
+        docs = [
+            Document(page_content="chunk one", metadata={"source": "https://arxiv.org/pdf/1.pdf", "score": 0.9}),
+            Document(page_content="chunk two", metadata={"source": "https://arxiv.org/pdf/2.pdf", "score": 0.8}),
+        ]
+        test_service.graph.ainvoke = AsyncMock(
+            return_value={
+                "messages": [
+                    HumanMessage(content="Test query"),
+                    ToolMessage(content=str(docs), tool_call_id="retrieve_1", artifact=docs),
+                    AIMessage(content="Test answer"),
+                ],
+            }
+        )
+
+        result = await test_service.ask(query="Test query")
+
+        assert result["contexts"] == ["chunk one", "chunk two"]
