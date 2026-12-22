@@ -1,5 +1,7 @@
 # Dependabot version updates: one grouped PR per ecosystem, monthly (first Saturday, Amsterdam time).
-# Majors are out of scope: they need a human migration (see issue #54).
+# Groups collect minor/patch updates only. Major updates are NOT suppressed: Dependabot opens them as
+# separate PRs, and the /dependabot skill holds them with evidence and a recommendation for a human.
+# Only known-bad majors are ignored below (sqlalchemy cap, data-bearing services).
 version: 2
 
 updates:
