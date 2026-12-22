@@ -2,7 +2,7 @@
 name = "moai-zero-to-rag"
 version = "0.1.0"
 description = "Mother-of-AI Phase-1-Zero to RAG"
-requires-python = ">=3.12,<3.13"
+requires-python = ">=3.12"
 dependencies = [
     "fastapi[standard]>=0.115.12",
     "uvicorn>=0.34.0",
@@ -18,7 +18,7 @@ dependencies = [
     "python-dateutil>=2.9.0.post0",
     "sentence-transformers>=5.1.0",
     "gradio>=4.0.0",
-    "langfuse>=3.0.0",
+    "langfuse>=4.0.0",
     "redis>=6.4.0",
     "python-telegram-bot>=21.0,<22.0",
     "slack-bolt>=1.20.0,<2.0",
