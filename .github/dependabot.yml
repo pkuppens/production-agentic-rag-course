@@ -1,0 +1,89 @@
+# Dependabot version updates: one grouped PR per ecosystem, monthly (first Saturday, Amsterdam time).
+# Majors are out of scope: they need a human migration (see issue #54).
+version: 2
+
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "python"]
+    assignees: ["pkuppens"]
+    groups:
+      python-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "pip"
+    directory: "/airflow"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "python"]
+    assignees: ["pkuppens"]
+    # Airflow pins SQLAlchemy 1.4: keep the cap from requirements-airflow.txt.
+    ignore:
+      - dependency-name: "sqlalchemy"
+        update-types: ["version-update:semver-major"]
+    groups:
+      airflow-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker"
+    directories: ["/", "/airflow"]
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "docker"]
+    assignees: ["pkuppens"]
+    groups:
+      docker-images:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "docker"]
+    assignees: ["pkuppens"]
+    # Data-bearing services: a major bump needs a data migration.
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "langfuse/langfuse"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "langfuse/langfuse-worker"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "clickhouse/clickhouse-server"
+        update-types: ["version-update:semver-major"]
+    groups:
+      opensearch:
+        patterns: ["opensearchproject/*"]
+      compose-images:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "github-actions"]
+    assignees: ["pkuppens"]
+    groups:
+      github-actions:
+        patterns: ["*"]
