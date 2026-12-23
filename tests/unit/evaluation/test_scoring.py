@@ -49,7 +49,7 @@ async def test_score_results_and_aggregate():
 
 
 def test_print_score_table_marks_pass_and_fail(capsys):
-    print_score_table([{**{m: 1.0 for m in METRICS}, "faithfulness": 0.1}])
+    print_score_table([{**{m: 1.0 for m in METRICS}, "faithfulness": 0.1}], ["answered"])
 
     out = capsys.readouterr().out
     assert "PASS" in out and "FAIL" in out
@@ -100,3 +100,43 @@ def test_make_ollama_judge_uses_eval_judge_model_not_answer_model():
         make_client.return_value.get_langchain_chat_model.reset_mock()
         make_ollama_judge("other:7b")
         make_client.return_value.get_langchain_chat_model.assert_called_once_with("other:7b")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["refused_guardrail", "refused_grading"])
+async def test_refusal_is_left_out_of_faithfulness_mean(outcome):
+    async def judge(prompt):
+        return "10"
+
+    scores = await score_results([RESULT, {**RESULT, "outcome": outcome}], judge)
+
+    assert "faithfulness" not in scores[1]
+    assert set(scores[1]) == set(METRICS) - {"faithfulness"}
+    assert aggregate([{**scores[0], "faithfulness": 0.8}, scores[1]])["faithfulness"] == 0.8
+
+
+def test_print_score_table_shows_refusal_rate_per_type(capsys):
+    scores = [{m: 1.0 for m in METRICS}] * 4
+    print_score_table(scores, ["answered", "refused_guardrail", "refused_grading", "refused_grading"])
+
+    assert "Refusal rate: 3/4 (75%) - guardrail: 1, grading: 2" in capsys.readouterr().out
+
+
+def test_print_score_table_shows_na_when_every_item_was_refused(capsys):
+    scores = [{m: 1.0 for m in METRICS if m != "faithfulness"}]
+    print_score_table(scores, ["refused_guardrail"])
+
+    line = next(line for line in capsys.readouterr().out.splitlines() if line.startswith("faithfulness"))
+    assert "n/a" in line and "FAIL" not in line
+
+
+def test_log_dataset_run_skips_missing_scores():
+    client = MagicMock()
+    item = MagicMock()
+    client.get_dataset.side_effect = lambda name: MagicMock(items=[item])
+    client.create_dataset_item.side_effect = lambda **kw: setattr(item, "id", kw["id"])
+    scores = [{m: 0.5 for m in METRICS if m != "faithfulness"}]
+
+    log_dataset_run(client, "run-1", [{**RESULT, "outcome": "refused_grading"}], scores)
+
+    assert [c.kwargs["name"] for c in client.create_score.call_args_list] == [m for m in METRICS if m != "faithfulness"]
