@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Copy source code
 COPY src /app/src
 
-FROM python:3.12.8-slim AS final
+FROM python:3.15.3-slim AS final
 
 EXPOSE 8000
 
