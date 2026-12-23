@@ -1,5 +1,11 @@
 # Dependabot version updates: one grouped PR per ecosystem, monthly (first Saturday, Amsterdam time).
-# Majors are out of scope: they need a human migration (see issue #54).
+# Groups collect minor/patch updates only. Majors are never ignored: they arrive as separate PRs.
+# A major needs extra care before merging, even when CI is green:
+#   - read the release notes and migration guide;
+#   - check for build errors (lock, install, container images);
+#   - put the changed interfaces under test.
+# Data-bearing services (Postgres, ClickHouse, Langfuse, OpenSearch) also need a data migration plan,
+# and Airflow constraints still cap some /airflow packages (SQLAlchemy).
 version: 2
 
 updates:
@@ -26,10 +32,6 @@ updates:
     open-pull-requests-limit: 1
     labels: ["dependencies", "python"]
     assignees: ["pkuppens"]
-    # Airflow pins SQLAlchemy 1.4: keep the cap from requirements-airflow.txt.
-    ignore:
-      - dependency-name: "sqlalchemy"
-        update-types: ["version-update:semver-major"]
     groups:
       airflow-dependencies:
         patterns: ["*"]
@@ -58,16 +60,6 @@ updates:
     open-pull-requests-limit: 1
     labels: ["dependencies", "docker"]
     assignees: ["pkuppens"]
-    # Data-bearing services: a major bump needs a data migration.
-    ignore:
-      - dependency-name: "postgres"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "langfuse/langfuse"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "langfuse/langfuse-worker"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: "clickhouse/clickhouse-server"
-        update-types: ["version-update:semver-major"]
     groups:
       opensearch:
         patterns: ["opensearchproject/*"]
