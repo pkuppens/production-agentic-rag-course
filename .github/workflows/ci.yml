@@ -32,7 +32,10 @@ jobs:
         run: uv run mypy src/
 
       - name: Test
-        run: uv run pytest
+        run: uv run pytest --cov=src --cov=airflow/dags --cov-report=json
+
+      - name: OpenSearch functions are at least 90% covered
+        run: uv run python scripts/check_opensearch_coverage.py coverage.json
 
   security:
     runs-on: ubuntu-latest
