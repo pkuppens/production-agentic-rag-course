@@ -3,7 +3,7 @@
 import logging
 from typing import Any, Dict, List, Optional
 
-from opensearchpy import OpenSearch
+from opensearchpy import NotFoundError, OpenSearch
 from src.config import Settings
 from src.exceptions import ConfigurationError
 
@@ -149,27 +149,24 @@ class OpenSearchClient:
         """
         try:
             pipeline_id = HYBRID_RRF_PIPELINE["id"]
+            pipeline_path = f"/_search/pipeline/{pipeline_id}"
 
-            if force:
-                try:
-                    self.client.ingest.get_pipeline(id=pipeline_id)
-                    self.client.ingest.delete_pipeline(id=pipeline_id)
-                    logger.info(f"Deleted existing RRF pipeline: {pipeline_id}")
-                except Exception:
-                    pass
-
+            # A search pipeline, not an ingest pipeline: client.ingest cannot see it.
             try:
-                self.client.ingest.get_pipeline(id=pipeline_id)
+                self.client.transport.perform_request("GET", pipeline_path)
+                exists = True
+            except NotFoundError:
+                exists = False
+
+            if exists and not force:
                 logger.info(f"RRF pipeline already exists: {pipeline_id}")
                 return False
-            except Exception:
-                pass
             pipeline_body = {
                 "description": HYBRID_RRF_PIPELINE["description"],
                 "phase_results_processors": HYBRID_RRF_PIPELINE["phase_results_processors"],
             }
 
-            self.client.transport.perform_request("PUT", f"/_search/pipeline/{pipeline_id}", body=pipeline_body)
+            self.client.transport.perform_request("PUT", pipeline_path, body=pipeline_body)
 
             logger.info(f"Created RRF search pipeline: {pipeline_id}")
             return True
