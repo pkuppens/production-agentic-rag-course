@@ -18,9 +18,14 @@ dependencies = [
     "python-dateutil>=2.9.0.post0",
     "sentence-transformers>=5.1.0",
     "gradio>=6",
-    "langfuse>=3.15,<4",  # cap: 4.x renamed the tracing API, see docs/adr/0009
+    # cap <4: 4.x renamed the tracing API, see docs/adr/0009. Reassess in #82, by 2027-04-02.
+    "langfuse>=3.15,<4",
     "redis>=6.4.0",
+    # cap <22: no known incompatibility on record, came with the Week 7 course code; 22.x is untested here.
+    # Reassess in #78, by 2027-04-02.
     "python-telegram-bot>=21.0,<22.0",
+    # cap <2.0: a new major may change the Bolt API that services/slack uses.
+    # Reassess when slack-bolt 2.0 is released, or by 2027-04-02.
     "slack-bolt>=1.20.0,<2.0",
     "langgraph>=0.2.0",
     "langchain>=0.3.0",
@@ -47,8 +52,7 @@ dev = [
     "pytest>=8.3.5",
     "pytest-aiohttp>=1.1.0",
     "pytest-cov>=6.1.1",
-    "pytest-dotenv>=0.5.2",
-    "pytest-env>=1.1.5",
+    "pytest-env>=1.11.2",  # loads .env.test (env_files)
     "pytest-mock>=3.14.0",
     "ruff>=0.11.5",
     "testcontainers>=4.10.0",
@@ -70,6 +74,7 @@ lint.select = [
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 env_files = ".env.test"
+env_files_skip_if_set = true  # variables already set in the shell or CI win
 
 [tool.mypy]
 explicit_package_bases = true
