@@ -1,0 +1,89 @@
+# Dependabot version updates: one grouped PR per ecosystem, monthly (first Saturday, Amsterdam time).
+# Groups collect minor/patch updates only. Majors are never ignored: they arrive as separate PRs.
+# A major needs extra care before merging, even when CI is green:
+#   - read the release notes and migration guide;
+#   - check for build errors (lock, install, container images);
+#   - put the changed interfaces under test.
+# Data-bearing services (Postgres, ClickHouse, Langfuse, OpenSearch) also need a data migration plan,
+# and Airflow constraints still cap some /airflow packages (SQLAlchemy).
+version: 2
+
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "python"]
+    assignees: ["pkuppens"]
+    ignore:
+      # cap #82, revalidate by 2027-04-02
+      - dependency-name: "langfuse"
+        versions: [">=4"]
+    groups:
+      python-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "pip"
+    directory: "/airflow"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "python"]
+    assignees: ["pkuppens"]
+    groups:
+      airflow-dependencies:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker"
+    directories: ["/", "/airflow"]
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "docker"]
+    assignees: ["pkuppens"]
+    ignore:
+      # cap #81, revalidate by 2027-09-30
+      - dependency-name: "python"
+        versions: [">=3.15"]
+    groups:
+      docker-images:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "docker"]
+    assignees: ["pkuppens"]
+    groups:
+      opensearch:
+        patterns: ["opensearchproject/*"]
+      compose-images:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 3 1-7 * 6"
+      timezone: "Europe/Amsterdam"
+    open-pull-requests-limit: 1
+    labels: ["dependencies", "github-actions"]
+    assignees: ["pkuppens"]
+    groups:
+      github-actions:
+        patterns: ["*"]

@@ -11,4 +11,4 @@ docling>=2.0.0
 opensearch-py>=2.4.0
 
 # Database drivers
-psycopg2-binary>=2.9.0
+psycopg2-binary>=2.9.13
