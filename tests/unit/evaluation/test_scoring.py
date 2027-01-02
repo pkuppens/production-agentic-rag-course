@@ -71,10 +71,23 @@ def test_log_dataset_run_call_shape():
     assert client.create_dataset_item.call_args.kwargs["dataset_name"] == DATASET_NAME
     assert client.create_dataset_item.call_args.kwargs["expected_output"] == RESULT["expected"]
     item.run.assert_called_once_with(run_name="run-1", run_metadata=None)
+    assert span.update.call_args.kwargs["output"] == {"answer": RESULT["actual"], "outcome": "answered"}
     assert [c.kwargs for c in client.create_score.call_args_list] == [
         {"trace_id": "trace-1", "name": m, "value": 0.5} for m in METRICS
     ]
     client.flush.assert_called_once()
+
+
+def test_log_dataset_run_records_a_refusal():
+    client = MagicMock()
+    item = MagicMock()
+    span = item.run.return_value.__enter__.return_value
+    client.get_dataset.side_effect = lambda name: MagicMock(items=[item])
+    client.create_dataset_item.side_effect = lambda **kw: setattr(item, "id", kw["id"])
+
+    log_dataset_run(client, "run-1", [{**RESULT, "outcome": "refused_grading"}], [{}])
+
+    assert span.update.call_args.kwargs["output"]["outcome"] == "refused_grading"
 
 
 def test_log_dataset_run_passes_models_as_run_metadata():

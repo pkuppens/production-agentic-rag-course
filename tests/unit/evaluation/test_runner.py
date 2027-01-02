@@ -1,8 +1,8 @@
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from src.evaluation.dataset import GoldenQAItem
-from src.evaluation.runner import print_results, run_eval_pass
+from src.evaluation.runner import main, print_results, run_eval_pass
 
 
 class TestRunEvalPass:
@@ -78,3 +78,25 @@ class TestPrintResults:
 
         captured = capsys.readouterr()
         assert captured.out == ""
+
+
+class TestRefusalsReachTheScoreTable:
+    """A refusal reported by the pipeline must end up in the printed refusal rate."""
+
+    @pytest.mark.asyncio
+    async def test_outcome_flows_from_the_pipeline_to_the_table(self, capsys):
+        agentic_rag = Mock()
+        agentic_rag.ask = AsyncMock(return_value={"answer": "No.", "outcome": "refused_grading"})
+
+        async def judge(prompt):
+            return "10"
+
+        with (
+            patch("src.evaluation.runner._build_agentic_rag_service", return_value=agentic_rag),
+            patch("src.evaluation.runner.load_golden_set", return_value=[GoldenQAItem(question="q", expected_answer="a")]),
+            patch("src.evaluation.runner.make_ollama_judge", return_value=judge),
+            patch("src.evaluation.runner.make_langfuse_tracer", return_value=Mock(client=None)),
+        ):
+            await main()
+
+        assert "Refusal rate: 1/1 (100%) - guardrail: 0, grading: 1" in capsys.readouterr().out

@@ -180,7 +180,7 @@ class TestAgenticRAGOutcome:
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         "guardrail_score,grade,outcome",
-        [(90, "yes", "answered"), (10, "yes", "refused_guardrail"), (90, "no", "refused_grading")],
+        [(90, "yes", "answered"), (60, "yes", "answered"), (10, "yes", "refused_guardrail"), (90, "no", "refused_grading")],
     )
     async def test_ask_reports_outcome(self, test_service, guardrail_score, grade, outcome):
         test_service.ollama.get_langchain_chat_model = Mock(return_value=_llm_returning(guardrail_score, grade))
