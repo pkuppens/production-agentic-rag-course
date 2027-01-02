@@ -163,9 +163,22 @@ docker compose up --build -d
 **Infrastructure Components:**
 - **FastAPI**: REST endpoints with async support (Port 8000)  
 - **PostgreSQL 16**: Paper metadata storage (Port 5432)
-- **OpenSearch 2.19**: Search engine with dashboards (Ports 9200, 5601)
+- **OpenSearch 3.10**: Search engine with dashboards (Ports 9200, 5601)
 - **Apache Airflow 3.0**: Workflow orchestration (Port 8080)
 - **Ollama**: Local LLM server (Port 11434)
+
+### Upgrading an existing installation from OpenSearch 2.19
+
+Skip this on a new installation. A data volume opened by 3.x cannot be used by 2.19 again, so back it up first. The index must then be rebuilt, or hybrid search ranks worse ([ADR-0008](docs/adr/0008-opensearch-3-with-lucene-vectors.md)). Nothing is embedded again.
+
+```bash
+docker compose stop api airflow opensearch opensearch-dashboards
+docker volume create opensearch_data_backup
+docker run --rm -v production-agentic-rag-course_opensearch_data:/from -v opensearch_data_backup:/to alpine cp -a /from/. /to/
+docker compose up -d opensearch opensearch-dashboards
+uv run python -m src.services.opensearch.migrate   # once OpenSearch is healthy
+docker compose up -d
+```
 
 ### **📓 Setup Guide**
 
@@ -439,7 +452,7 @@ cp .env.example .env
 |---------|---------|--------|
 | **FastAPI** | REST API with automatic docs | ✅ Ready |
 | **PostgreSQL 16** | Paper metadata and content storage | ✅ Ready |
-| **OpenSearch 2.19** | Hybrid search engine (BM25 + Vector) | ✅ Ready |
+| **OpenSearch 3.10** | Hybrid search engine (BM25 + Vector) | ✅ Ready |
 | **Apache Airflow 3.0** | Workflow automation | ✅ Ready |
 | **Ollama Embeddings** | Local embedding generation (Week 4) | ✅ Ready |
 | **Ollama** | Local LLM serving (Week 5) | ✅ Ready |

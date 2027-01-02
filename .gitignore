@@ -182,3 +182,7 @@ test_data/
 
 
 
+
+# Coverage reports
+coverage.json
+.coverage
