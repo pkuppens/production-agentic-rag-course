@@ -112,7 +112,6 @@ def create_gradio_interface():
 
     with gr.Blocks(
         title="arXiv Paper Curator - RAG Chat",
-        theme=gr.themes.Soft(),
     ) as interface:
         gr.Markdown(
             """
@@ -233,6 +232,7 @@ def main():
     interface.launch(
         server_name="0.0.0.0",  # nosec B104 - must be reachable from outside the container
         server_port=7861,  # Changed to avoid port conflict
+        theme=gr.themes.Soft(),
         share=False,
         show_error=True,
         quiet=False,

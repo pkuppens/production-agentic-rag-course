@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from src.config import get_settings
 from src.evaluation.dataset import GoldenQAItem, load_golden_set
 from src.evaluation.langfuse_logging import log_dataset_run
-from src.evaluation.scoring import DEFAULT_THRESHOLDS, METRICS, aggregate, make_ollama_judge, score_results
+from src.evaluation.scoring import DEFAULT_THRESHOLDS, METRICS, REFUSALS, aggregate, make_ollama_judge, score_results
 from src.services.agents.agentic_rag import AgenticRAGService
 from src.services.agents.factory import make_agentic_rag_service
 from src.services.embeddings.factory import make_embeddings_service
@@ -37,7 +37,7 @@ async def run_eval_pass(items: list[GoldenQAItem], agentic_rag: AgenticRAGServic
 
     :param items: Golden QA items to evaluate
     :param agentic_rag: Agentic RAG service to drive; built from live clients if omitted
-    :returns: List of dicts with question, expected, and actual answer
+    :returns: List of dicts with question, expected, actual answer, contexts and outcome
     """
     agentic_rag = agentic_rag or _build_agentic_rag_service()
 
@@ -50,6 +50,7 @@ async def run_eval_pass(items: list[GoldenQAItem], agentic_rag: AgenticRAGServic
                 "expected": item.expected_answer,
                 "actual": result["answer"],
                 "contexts": result.get("contexts", []),
+                "outcome": result.get("outcome", "answered"),
             }
         )
     return results
@@ -64,15 +65,27 @@ def print_results(results: list[dict]) -> None:
         print(f"Expected: {r['expected']}")
         print(f"{'-' * 80}")
         print(f"Actual:   {r['actual']}")
+        print(f"Outcome:  {r.get('outcome', 'answered')}")
 
 
-def print_score_table(scores: list[dict[str, float]], thresholds: dict[str, float] = DEFAULT_THRESHOLDS) -> None:
-    """Print the mean score per metric with an informational PASS/FAIL against its threshold."""
+def print_score_table(
+    scores: list[dict[str, float]], outcomes: list[str], thresholds: dict[str, float] = DEFAULT_THRESHOLDS
+) -> None:
+    """Print the mean score per metric with an informational PASS/FAIL against its threshold, then the refusal rate."""
     means = aggregate(scores)
     print(f"\n{'Metric':<20}{'Mean':>8}{'Threshold':>11}  Status")
     for m in METRICS:
+        if not any(m in s for s in scores):
+            print(f"{m:<20}{'n/a':>8}{thresholds[m]:>11.2f}  -")
+            continue
         status = "PASS" if means[m] >= thresholds[m] else "FAIL"
         print(f"{m:<20}{means[m]:>8.2f}{thresholds[m]:>11.2f}  {status}")
+
+    counts = {kind: outcomes.count(kind) for kind in REFUSALS}
+    refused = sum(counts.values())
+    rate = refused / len(outcomes) if outcomes else 0.0
+    detail = ", ".join(f"{kind.removeprefix('refused_')}: {n}" for kind, n in counts.items())
+    print(f"\nRefusal rate: {refused}/{len(outcomes)} ({rate:.0%}) - {detail}")
 
 
 async def main() -> None:
@@ -85,7 +98,7 @@ async def main() -> None:
     print_results(results)
 
     scores = await score_results(results, make_ollama_judge(models["judge_model"]))
-    print_score_table(scores)
+    print_score_table(scores, [r["outcome"] for r in results])
 
     client = make_langfuse_tracer().client
     if client:
