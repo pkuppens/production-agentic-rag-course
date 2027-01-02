@@ -83,7 +83,7 @@ Everything routes through a single hybrid OpenSearch index (`{index_name}-{chunk
 
 ### Tests
 
-`tests/unit/` (service- and schema-level, isolated), `tests/api/` (router-level via FastAPI test client, `tests/api/conftest.py` for fixtures), `tests/integration/` (`test_services.py`, exercises real service wiring — check for `testcontainers` usage before assuming a live stack is required). `.env.test` supplies test-time config (loaded via `pytest-dotenv`/`pytest-env`, configured in `pyproject.toml`).
+`tests/unit/` (service- and schema-level, isolated), `tests/api/` (router-level via FastAPI test client, `tests/api/conftest.py` for fixtures), `tests/integration/` (`test_services.py`, exercises real service wiring — check for `testcontainers` usage before assuming a live stack is required). `.env.test` supplies test-time config (loaded via `pytest-env`, configured in `pyproject.toml`; variables already set in the shell win).
 
 **Run `uv sync --group dev` before testing.** Without it, `tests/api` and several `tests/unit` modules fail to collect (`ModuleNotFoundError: No module named 'langfuse'`, etc.) — `langfuse` and a few other main-dependency-group packages weren't locked in `uv.lock` until this was run.
 

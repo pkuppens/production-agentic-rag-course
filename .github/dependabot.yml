@@ -36,6 +36,15 @@ updates:
     open-pull-requests-limit: 1
     labels: ["dependencies", "python"]
     assignees: ["pkuppens"]
+    ignore:
+      # cap: flask-appbuilder 4.5.2 (part of Airflow 2.10.3) needs python-dateutil<3.
+      # Reassess with the Airflow upgrade (#76, #77), by 2027-04-02.
+      - dependency-name: "python-dateutil"
+        versions: [">=3"]
+      # cap: Airflow 2.10.3 needs SQLAlchemy 1.4.
+      # Reassess with the Airflow upgrade (#76), by 2027-04-02.
+      - dependency-name: "sqlalchemy"
+        versions: [">=2"]
     groups:
       airflow-dependencies:
         patterns: ["*"]
