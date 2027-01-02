@@ -12,6 +12,10 @@ updates:
     open-pull-requests-limit: 1
     labels: ["dependencies", "python"]
     assignees: ["pkuppens"]
+    ignore:
+      # cap #82, revalidate by 2027-04-02
+      - dependency-name: "langfuse"
+        versions: [">=4"]
     groups:
       python-dependencies:
         patterns: ["*"]
@@ -44,6 +48,10 @@ updates:
     open-pull-requests-limit: 1
     labels: ["dependencies", "docker"]
     assignees: ["pkuppens"]
+    ignore:
+      # cap #81, revalidate by 2027-09-30
+      - dependency-name: "python"
+        versions: [">=3.15"]
     groups:
       docker-images:
         patterns: ["*"]

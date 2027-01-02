@@ -1,3 +1,4 @@
+# Python 3.14 on purpose, see docs/adr/0009 (#81). Move both FROM lines and ci.yml together.
 FROM ghcr.io/astral-sh/uv:python3.14-bookworm AS base
 
 WORKDIR /app
