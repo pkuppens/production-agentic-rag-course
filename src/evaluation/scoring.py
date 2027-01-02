@@ -11,6 +11,9 @@ Judge = Callable[[str], Awaitable[str]]
 
 METRICS = ("faithfulness", "answer_relevancy", "context_precision", "context_recall")
 
+# Outcomes (see ``AgenticRAGService.ask``) where the pipeline declined to answer, so there is no claim to check.
+REFUSALS = ("refused_guardrail", "refused_grading")
+
 # Informational thresholds on the aggregate (mean) score; not a hard gate.
 DEFAULT_THRESHOLDS: dict[str, float] = {
     "faithfulness": 0.5,
@@ -37,14 +40,19 @@ def parse_score(reply: str) -> float:
 
 
 async def score_item(result: dict, judge: Judge) -> dict[str, float]:
-    """Score one result dict (question, expected, actual, contexts) on all four metrics."""
+    """Score one result dict (question, expected, actual, contexts) on all four metrics.
+
+    A refusal gets no faithfulness score, so it stays out of that mean.
+    """
     fields = {
         "question": result["question"],
         "expected": result["expected"],
         "actual": result["actual"],
         "contexts": "\n---\n".join(result.get("contexts") or []) or "(no context retrieved)",
     }
-    return {name: parse_score(await judge(_PROMPTS[name].format(**fields) + _SUFFIX)) for name in METRICS}
+    refused = result.get("outcome") in REFUSALS
+    names = [m for m in METRICS if not (refused and m == "faithfulness")]
+    return {name: parse_score(await judge(_PROMPTS[name].format(**fields) + _SUFFIX)) for name in names}
 
 
 async def score_results(results: list[dict], judge: Judge) -> list[dict[str, float]]:
@@ -53,8 +61,9 @@ async def score_results(results: list[dict], judge: Judge) -> list[dict[str, flo
 
 
 def aggregate(scores: list[dict[str, float]]) -> dict[str, float]:
-    """Mean score per metric (0.0 for an empty list)."""
-    return {m: (sum(s[m] for s in scores) / len(scores) if scores else 0.0) for m in METRICS}
+    """Mean score per metric over the results that have it (0.0 if none do)."""
+    values = {m: [s[m] for s in scores if m in s] for m in METRICS}
+    return {m: (sum(v) / len(v) if v else 0.0) for m, v in values.items()}
 
 
 def make_ollama_judge(model: str | None = None) -> Judge:

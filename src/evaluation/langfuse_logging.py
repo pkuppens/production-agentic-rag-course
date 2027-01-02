@@ -33,8 +33,11 @@ def log_dataset_run(
     items = {item.id: item for item in client.get_dataset(DATASET_NAME).items}
     for (item_id, r), s in zip(ids, scores, strict=True):
         with items[item_id].run(run_name=run_name, run_metadata=metadata) as span:
-            span.update(input={"question": r["question"]}, output={"answer": r["actual"]})
+            span.update(
+                input={"question": r["question"]}, output={"answer": r["actual"], "outcome": r.get("outcome", "answered")}
+            )
             for metric in METRICS:
-                client.create_score(trace_id=span.trace_id, name=metric, value=s[metric])
+                if metric in s:
+                    client.create_score(trace_id=span.trace_id, name=metric, value=s[metric])
     client.flush()
     logger.info("Logged Langfuse dataset run %s (%d items)", run_name, len(ids))

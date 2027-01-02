@@ -258,7 +258,7 @@ OPENSEARCH__VECTOR_DIMENSION=1024
 ```yaml
 # Recommended minimum for production
 opensearch:
-  image: opensearchproject/opensearch:2.19.0
+  image: opensearchproject/opensearch:3.10.1
   environment:
     - cluster.name=rag-cluster
     - node.name=rag-node-1
